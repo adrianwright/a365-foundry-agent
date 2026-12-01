@@ -62,4 +62,21 @@ To try it yourself in the [Foundry Playground](https://ai.azure.com), open
 Expect **Cobalt Lantern**, roots **2 and 3**, and a citation to
 `[02-quadratics.md]`.
 
+## View and manage the agent in Agent 365
+
+With Agent 365 enabled in the same tenant, the Foundry prompt agent automatically
+appears under **Agents > All agents > Registry** in the
+[Microsoft 365 admin center](https://admin.microsoft.com/). No separate agent
+registration script is needed.
+
+- **Enable Agent 365:** Follow the
+  [licensing, administrator activation, and terms acceptance steps](https://learn.microsoft.com/azure/foundry/agents/concepts/agent-365-integration#enablement-and-data-collection).
+- **Explore the agent:** Review its identity, ownership, tools, and available
+  activity data. See [Foundry integration and supported capabilities](https://learn.microsoft.com/azure/foundry/agents/concepts/agent-365-integration).
+- **Control availability:** Administrators can block or unblock the agent.
+  Changes can take up to 10 minutes to affect runtime availability.
+  See [Manage Foundry agent availability](https://learn.microsoft.com/azure/foundry/control-plane/govern-agent-infrastructure-entra-admin).
+
+Registry visibility does not publish the tutor as a Teams or Microsoft 365 Copilot app.
+
 When finished, `azd down --purge` deletes the deployed resources.
