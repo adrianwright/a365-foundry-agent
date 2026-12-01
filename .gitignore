@@ -1,0 +1,7 @@
+.azure/
+.env
+.venv/
+__pycache__/
+*.pyc
+infra/main.json
+.agent-state.json
