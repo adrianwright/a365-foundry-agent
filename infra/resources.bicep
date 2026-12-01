@@ -1,0 +1,156 @@
+param location string
+param principalId string
+param principalType string
+param modelName string
+param modelVersion string
+param modelCapacity int
+
+var suffix = uniqueString(resourceGroup().id)
+var searchReaderRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '1407120a-92aa-4202-b7e9-c0e197c71c8f')
+var searchContributorRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7ca78c08-252a-4471-8644-bb5ff32d4ba0')
+var searchDataContributorRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '8ebe5a00-799e-43f5-93ac-243d3dce84a7')
+var aiUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '53ca6127-db72-4b80-b1b0-d745d6d5456d')
+var openAiUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd')
+
+resource foundry 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
+  name: 'foundry-${suffix}'
+  location: location
+  kind: 'AIServices'
+  sku: {
+    name: 'S0'
+  }
+  identity: {
+    type: 'SystemAssigned'
+  }
+  properties: {
+    customSubDomainName: 'foundry-${suffix}'
+    allowProjectManagement: true
+    disableLocalAuth: true
+    publicNetworkAccess: 'Enabled'
+  }
+}
+
+resource project 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' = {
+  parent: foundry
+  name: 'algebra2'
+  location: location
+  identity: {
+    type: 'SystemAssigned'
+  }
+  properties: {
+    displayName: 'Algebra 2 curriculum tutor'
+    description: 'A tutor grounded in a Foundry IQ knowledge base.'
+  }
+}
+
+resource model 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
+  parent: foundry
+  name: modelName
+  // Foundry rejects concurrent project and model operations on the same account.
+  dependsOn: [
+    project
+  ]
+  sku: {
+    name: 'GlobalStandard'
+    capacity: modelCapacity
+  }
+  properties: {
+    model: {
+      format: 'OpenAI'
+      name: modelName
+      version: modelVersion
+    }
+    versionUpgradeOption: 'OnceCurrentVersionExpired'
+  }
+}
+
+resource search 'Microsoft.Search/searchServices@2025-05-01' = {
+  name: 'search-${suffix}'
+  location: location
+  sku: {
+    name: 'basic'
+  }
+  identity: {
+    type: 'SystemAssigned'
+  }
+  properties: {
+    replicaCount: 1
+    partitionCount: 1
+    hostingMode: 'Default'
+    disableLocalAuth: true
+    publicNetworkAccess: 'enabled'
+    semanticSearch: 'free'
+  }
+}
+
+resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = {
+  parent: project
+  name: search.name
+  properties: {
+    category: 'CognitiveSearch'
+    authType: 'AAD'
+    target: 'https://${search.name}.search.windows.net/'
+    isSharedToAll: false
+    metadata: {
+      ApiType: 'Azure'
+      ResourceId: search.id
+      displayName: search.name
+      type: 'azure_ai_search'
+    }
+  }
+}
+
+resource developerSearchService 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(search.id, principalId, searchContributorRole)
+  scope: search
+  properties: {
+    principalId: principalId
+    principalType: principalType
+    roleDefinitionId: searchContributorRole
+  }
+}
+
+resource developerSearchData 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(search.id, principalId, searchDataContributorRole)
+  scope: search
+  properties: {
+    principalId: principalId
+    principalType: principalType
+    roleDefinitionId: searchDataContributorRole
+  }
+}
+
+resource projectSearchReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(search.id, project.id, searchReaderRole)
+  scope: search
+  properties: {
+    principalId: project.identity.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: searchReaderRole
+  }
+}
+
+resource developerAiUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(foundry.id, principalId, aiUserRole)
+  scope: foundry
+  properties: {
+    principalId: principalId
+    principalType: principalType
+    roleDefinitionId: aiUserRole
+  }
+}
+
+resource projectModelUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(foundry.id, project.id, openAiUserRole)
+  scope: foundry
+  properties: {
+    principalId: project.identity.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: openAiUserRole
+  }
+}
+
+output searchEndpoint string = 'https://${search.name}.search.windows.net'
+output projectEndpoint string = 'https://${foundry.name}.services.ai.azure.com/api/projects/${project.name}'
+output modelDeploymentName string = model.name
+output projectResourceId string = project.id

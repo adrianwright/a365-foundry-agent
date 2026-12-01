@@ -1,0 +1,6 @@
+name: a365-foundry-agent
+metadata:
+  template: a365-foundry-agent
+infra:
+  provider: bicep
+  path: infra
