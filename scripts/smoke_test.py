@@ -1,6 +1,7 @@
 """Check curriculum-specific answers, retrieval evidence, citations, and abstention."""
 
 import argparse
+from decimal import Decimal
 import json
 import re
 
@@ -46,9 +47,16 @@ def verify(response, case):
         for part in item.get("content", []) if part.get("type") == "output_text"
     )
     uncited_answer = re.sub(r"\[[^\]]*\]", "", answer)
+    numbers = {
+        Decimal(re.sub(r"\s+", "", token))
+        for token in re.findall(
+            r"(?<![\w.])[+-]?\s*(?:\d+(?:\.\d+)?|\.\d+)(?!\w|\.\d)",
+            uncited_answer.replace("\u2212", "-"),
+        )
+    }
     for fact in case["facts"]:
         found = (
-            re.search(rf"(?<![\w.]){re.escape(fact)}(?![\w.])", uncited_answer)
+            Decimal(fact) in numbers
             if fact.isdigit() else fact.casefold() in answer.casefold()
         )
         if not found:

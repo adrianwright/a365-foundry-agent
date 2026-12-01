@@ -210,6 +210,29 @@ class GroundednessTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             verify(response, CASES[0])
 
+    def test_incorrect_signed_numbers_and_decimals_rejected(self):
+        for case, answer in (
+            (CASES[0], "Cobalt Lantern; roots are -2 and -3. [02-quadratics.md]"),
+            (CASES[0], "Cobalt Lantern; roots are 2.5 and 3.5. [02-quadratics.md]"),
+            (CASES[1], "Violet Harbor; sixth term is -20. [05-sequences.md]"),
+            (CASES[1], "Violet Harbor; sixth term is \u221220. [05-sequences.md]"),
+            (CASES[1], "Violet Harbor; sixth term is - 20. [05-sequences.md]"),
+        ):
+            response = response_for(case)
+            response["output"][1]["content"][0]["text"] = answer
+            with self.subTest(answer=answer), self.assertRaises(AssertionError):
+                verify(response, case)
+
+    def test_sentence_ending_period_and_equivalent_decimals_accepted(self):
+        for answer in (
+            "Cobalt Lantern; roots are 2 and 3. [02-quadratics.md]",
+            "Cobalt Lantern; roots are +2.0 and +3.0. [02-quadratics.md]",
+        ):
+            response = response_for(CASES[0])
+            response["output"][1]["content"][0]["text"] = answer
+            with self.subTest(answer=answer):
+                verify(response, CASES[0])
+
     def test_smoke_invokes_saved_agent_version_and_fresh_requests(self):
         client = RecordingClient()
         client.dry_run = True
