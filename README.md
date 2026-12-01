@@ -43,8 +43,10 @@ subscription quotas, regional availability, permissions, or live API behavior.
 
 ## Architecture and authentication
 
-1. Bicep provisions Foundry, a project, a `gpt-4.1-mini` GlobalStandard deployment,
-   and Azure AI Search. Both services disable key authentication.
+1. Bicep provisions Foundry, a project, a `gpt-5.6-luna` GlobalStandard deployment,
+   and Azure AI Search. Both services disable key authentication. A keyless
+   `CognitiveSearch` project connection registers Search for discovery under
+   **Knowledge** in Foundry; this is separate from the agent's MCP connection.
 2. The loader uploads each small lesson as one document with a stable ID and
    filename. Its Search index knowledge source exposes the title, content, and
    filename for evidence and citations. Search indexes and Foundry IQ knowledge

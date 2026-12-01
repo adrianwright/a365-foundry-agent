@@ -8,8 +8,8 @@ param location string
 param principalId string
 @allowed(['User', 'ServicePrincipal'])
 param principalType string = 'User'
-param modelName string = 'gpt-4.1-mini'
-param modelVersion string = '2025-04-14'
+param modelName string = 'gpt-5.6-luna'
+param modelVersion string = '2026-07-09'
 param modelCapacity int = 10
 
 resource resourceGroup 'Microsoft.Resources/resourceGroups@2024-03-01' = {

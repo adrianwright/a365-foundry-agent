@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
@@ -21,7 +22,7 @@ def configuration(dry_run=False):
     if not dry_run:
         try:
             result = subprocess.run(
-                ["azd", "env", "get-values", "--output", "json"],
+                [shutil.which("azd") or "azd", "env", "get-values", "--output", "json"],
                 check=True, capture_output=True, text=True,
             )
             values = json.loads(result.stdout)
@@ -35,7 +36,7 @@ def configuration(dry_run=False):
             "/resourceGroups/example/providers/Microsoft.CognitiveServices"
             "/accounts/example/projects/algebra2"
         ),
-        "AZURE_AI_MODEL_DEPLOYMENT_NAME": "gpt-4.1-mini",
+        "AZURE_AI_MODEL_DEPLOYMENT_NAME": "gpt-5.6-luna",
         "AZURE_SEARCH_INDEX_NAME": "algebra2-lessons",
         "AZURE_KNOWLEDGE_SOURCE_NAME": "algebra2-curriculum",
         "AZURE_KNOWLEDGE_BASE_NAME": "algebra2",
@@ -90,7 +91,7 @@ class Client:
             return {}
         if resource not in self.tokens:
             result = subprocess.run(
-                ["az", "account", "get-access-token", "--resource", resource,
+                [shutil.which("az") or "az", "account", "get-access-token", "--resource", resource,
                  "--query", "accessToken", "--output", "tsv"],
                 check=True, capture_output=True, text=True,
             )

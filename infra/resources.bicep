@@ -46,6 +46,10 @@ resource project 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' = {
 resource model 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
   parent: foundry
   name: modelName
+  // Foundry rejects concurrent project and model operations on the same account.
+  dependsOn: [
+    project
+  ]
   sku: {
     name: 'GlobalStandard'
     capacity: modelCapacity
@@ -76,6 +80,23 @@ resource search 'Microsoft.Search/searchServices@2025-05-01' = {
     disableLocalAuth: true
     publicNetworkAccess: 'enabled'
     semanticSearch: 'free'
+  }
+}
+
+resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = {
+  parent: project
+  name: search.name
+  properties: {
+    category: 'CognitiveSearch'
+    authType: 'AAD'
+    target: 'https://${search.name}.search.windows.net/'
+    isSharedToAll: false
+    metadata: {
+      ApiType: 'Azure'
+      ResourceId: search.id
+      displayName: search.name
+      type: 'azure_ai_search'
+    }
   }
 }
 

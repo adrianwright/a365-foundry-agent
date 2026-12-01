@@ -136,12 +136,16 @@ class CurriculumTests(unittest.TestCase):
             client.opener.open.assert_not_called()
 
     def test_live_client_sends_bearer_token_but_never_prints_it(self):
-        with patch("common.subprocess.run") as auth, contextlib.redirect_stdout(io.StringIO()) as output:
+        executable = r"C:\Azure CLI\az.cmd"
+        with (patch("common.subprocess.run") as auth,
+              patch("common.shutil.which", return_value=executable),
+              contextlib.redirect_stdout(io.StringIO()) as output):
             auth.return_value.stdout = "test-token\n"
             client = Client()
             client.opener = MagicMock()
             client.opener.open.return_value.__enter__.return_value.read.return_value = b'{"ok": true}'
             result = client.request("GET", self.config["AZURE_SEARCH_ENDPOINT"], "https://search.azure.com")
+            self.assertEqual(auth.call_args.args[0][0], executable)
             request = client.opener.open.call_args.args[0]
             self.assertEqual(request.get_header("Authorization"), "Bearer " + "test-token")
             self.assertEqual(result, {"ok": True})
