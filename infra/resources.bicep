@@ -130,6 +130,6 @@ resource projectModelUser 'Microsoft.Authorization/roleAssignments@2022-04-01' =
 }
 
 output searchEndpoint string = 'https://${search.name}.search.windows.net'
-output projectEndpoint string = '${foundry.properties.endpoints['AI Foundry API']}/api/projects/${project.name}'
+output projectEndpoint string = 'https://${foundry.name}.services.ai.azure.com/api/projects/${project.name}'
 output modelDeploymentName string = model.name
 output projectResourceId string = project.id
