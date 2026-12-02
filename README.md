@@ -24,7 +24,12 @@ azd provision
 ```
 
 Sign in to the same tenant in both CLIs. Provisioning creates Foundry, its project,
-the model deployment, Search, the project Search connection, and access roles.
+the model deployment, Search, workspace-based Application Insights with 30-day
+Log Analytics retention, the project's Search and Application Insights connections,
+and access roles. The project identity receives Log Analytics Reader on Application
+Insights. The Application Insights resource ID and connection string are exported
+as `APPLICATIONINSIGHTS_RESOURCE_ID` and `APPLICATIONINSIGHTS_CONNECTION_STRING`.
+For an existing environment, rerun `azd provision` to add these monitoring resources.
 
 ## 2. Load the knowledge base and create the agent
 

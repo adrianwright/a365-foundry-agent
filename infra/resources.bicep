@@ -11,6 +11,28 @@ var searchContributorRole = subscriptionResourceId('Microsoft.Authorization/role
 var searchDataContributorRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '8ebe5a00-799e-43f5-93ac-243d3dce84a7')
 var aiUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '53ca6127-db72-4b80-b1b0-d745d6d5456d')
 var openAiUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd')
+var logAnalyticsReaderRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '73c42c96-874c-492b-b04d-ab87d138a893')
+
+resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+  name: 'logs-${suffix}'
+  location: location
+  properties: {
+    sku: {
+      name: 'PerGB2018'
+    }
+    retentionInDays: 30
+  }
+}
+
+resource applicationInsights 'Microsoft.Insights/components@2020-02-02' = {
+  name: 'appi-${suffix}'
+  location: location
+  kind: 'web'
+  properties: {
+    Application_Type: 'web'
+    WorkspaceResourceId: logAnalytics.id
+  }
+}
 
 resource foundry 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
   name: 'foundry-${suffix}'
@@ -100,6 +122,34 @@ resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connect
   }
 }
 
+resource applicationInsightsConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = {
+  parent: project
+  name: applicationInsights.name
+  properties: {
+    category: 'AppInsights'
+    authType: 'ApiKey'
+    target: applicationInsights.id
+    isSharedToAll: true
+    credentials: {
+      key: applicationInsights.properties.ConnectionString
+    }
+    metadata: {
+      ApiType: 'Azure'
+      ResourceId: applicationInsights.id
+    }
+  }
+}
+
+resource projectLogAnalyticsReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(applicationInsights.id, project.id, logAnalyticsReaderRole)
+  scope: applicationInsights
+  properties: {
+    principalId: project.identity.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: logAnalyticsReaderRole
+  }
+}
+
 resource developerSearchService 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(search.id, principalId, searchContributorRole)
   scope: search
@@ -154,3 +204,5 @@ output searchEndpoint string = 'https://${search.name}.search.windows.net'
 output projectEndpoint string = 'https://${foundry.name}.services.ai.azure.com/api/projects/${project.name}'
 output modelDeploymentName string = model.name
 output projectResourceId string = project.id
+output applicationInsightsResourceId string = applicationInsights.id
+output applicationInsightsConnectionString string = applicationInsights.properties.ConnectionString

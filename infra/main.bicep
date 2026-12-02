@@ -42,3 +42,5 @@ output AZURE_SEARCH_INDEX_NAME string = 'algebra2-lessons'
 output AZURE_KNOWLEDGE_SOURCE_NAME string = 'algebra2-curriculum'
 output AZURE_AI_AGENT_NAME string = 'algebra2-tutor'
 output AZURE_AI_PROJECT_RESOURCE_ID string = resources.outputs.projectResourceId
+output APPLICATIONINSIGHTS_RESOURCE_ID string = resources.outputs.applicationInsightsResourceId
+output APPLICATIONINSIGHTS_CONNECTION_STRING string = resources.outputs.applicationInsightsConnectionString
