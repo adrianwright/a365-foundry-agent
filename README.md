@@ -84,4 +84,11 @@ registration script is needed.
 
 Registry visibility does not publish the tutor as a Teams or Microsoft 365 Copilot app.
 
+## Minimal hosted agent
+
+The `hosted-agent` directory contains `algebra2-helper`, a small Python hosted
+agent using the same Foundry project and model. Unlike `algebra2-tutor`, it
+has no curriculum retrieval or tools. See `hosted-agent\README.md` for local
+run and deployment instructions.
+
 When finished, `azd down --purge` deletes the deployed resources.

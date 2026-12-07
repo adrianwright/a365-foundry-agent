@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+
+infra:
+    provider: microsoft.foundry
+name: algebra2-helper
+displayName: Simple Algebra 2 Helper
+description: A minimal Python algebra tutor that explains solutions step by step, with no tools or retrieval.
+requiredVersions:
+    azd: '>=1.27.1'
+    extensions:
+        azure.ai.agents: '>=1.0.0-beta.9'
+services:
+    algebra2:
+        endpoint: https://foundry-lacx6q35hlay4.services.ai.azure.com/api/projects/algebra2
+        host: azure.ai.project
+    algebra2-helper:
+        codeConfiguration:
+            dependencyResolution: remote_build
+            entryPoint: main.py
+            runtime: python_3_13
+        container:
+            resources:
+                cpu: "0.5"
+                memory: 1Gi
+        host: azure.ai.agent
+        kind: hosted
+        language: python
+        name: algebra2-helper
+        project: ./src/hello-world-python-responses
+        protocols:
+            - protocol: responses
+              version: 2.0.0
+        uses:
+            - algebra2

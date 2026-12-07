@@ -12,6 +12,7 @@ var searchDataContributorRole = subscriptionResourceId('Microsoft.Authorization/
 var aiUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '53ca6127-db72-4b80-b1b0-d745d6d5456d')
 var openAiUserRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd')
 var logAnalyticsReaderRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '73c42c96-874c-492b-b04d-ab87d138a893')
+var monitoringReaderRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '43d0d8ad-25c7-4714-9337-8ba259a9fe05')
 
 resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: 'logs-${suffix}'
@@ -147,6 +148,16 @@ resource projectLogAnalyticsReader 'Microsoft.Authorization/roleAssignments@2022
     principalId: project.identity.principalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: logAnalyticsReaderRole
+  }
+}
+
+resource projectMonitoringReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(applicationInsights.id, project.id, monitoringReaderRole)
+  scope: applicationInsights
+  properties: {
+    principalId: project.identity.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: monitoringReaderRole
   }
 }
 
