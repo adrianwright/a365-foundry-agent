@@ -1,6 +1,43 @@
-# Algebra 2 tutor with Microsoft Foundry IQ
+# Agent 365 observability with a Foundry tutor
 
-Deploy a GPT-5.6 Luna tutor grounded in five Algebra 2 lessons using Azure AI Search.
+Use **Microsoft Agent 365 (A365) as the observability and governance hub** for a
+Foundry agent, its identity, and its gateway-managed tools. The Algebra 2 tutor is
+the demonstration workload: GPT-5.6 Luna, five curriculum lessons in Azure AI
+Search, and a static course-information API.
+
+The demo story is **observe activity, inspect dependencies, apply a control, and
+observe the changed behavior**. Agent 365 brings the administrative view together;
+Foundry runs the agent, AI Gateway enforces tool policy, and Application Insights
+supports deeper runtime investigation.
+
+## How the pieces fit together
+
+| Component | Role in the observability demo |
+| --- | --- |
+| **Agent 365** | Central agent inventory, identity and ownership context, available activity analytics, and agent/tool governance. |
+| **Foundry prompt agent** | Runs the tutor and supplies supported agent activity to Agent 365 after tenant enablement. |
+| **AI Gateway** | Routes model requests and exposes `getCourseInfo`; Agent 365 discovers the MCP server and governs its tools through the gateway. |
+| **Azure AI Search** | Supplies cited curriculum evidence through `knowledge_base_retrieve`, connected directly to the agent. |
+| **Application Insights / Log Analytics** | Provides the project's connected diagnostics backend for detailed trace and failure investigation alongside Agent 365. |
+
+Agent 365 activity collection and the project's Application Insights connection
+are separate integrations. An Application Insights connection does not activate
+Agent 365, and this sample does not claim that every raw model or tool trace
+appears in its dashboards. The Search MCP connection bypasses AI Gateway, so it
+is not governed by the gateway tool controls demonstrated here.
+
+## Before the observability demo
+
+Use the same Entra tenant for Azure and Agent 365. The tenant needs an Agent 365
+license, administrator activation, and accepted terms before Foundry activity data
+can flow. Follow [Agent 365 enablement](https://learn.microsoft.com/azure/foundry/agents/concepts/agent-365-integration#enablement-and-data-collection).
+Foundry prompt-agent activity collection is supported without adding a custom
+telemetry SDK to this sample; resource-level collection must remain enabled.
+
+Gateway inventory and tool controls require separate one-time administrator
+consent under **Agents > Settings > Gateways**. Complete the setup below, then use
+the [observe-and-govern walkthrough](#4-observe-and-govern-in-agent-365) to connect
+the runtime activity with the administrative controls.
 
 ## 1. Deploy infrastructure
 
@@ -93,7 +130,12 @@ The instructions keep static demo metadata separate from curriculum evidence.
 If you get a 403 immediately after provisioning, allow a few minutes for access
 roles to propagate, then rerun the failed script.
 
-## 3. Confirm grounding
+## 3. Generate activity and confirm grounding
+
+Invoke the tutor to generate activity for the Agent 365 walkthrough. A grounded
+answer and successful tool calls establish the baseline before changing policy.
+
+### Check curriculum grounding
 
 ```powershell
 python .\scripts\smoke_test.py
@@ -131,20 +173,36 @@ name the tools; inspect the run's tool calls to confirm which sources were used.
 Include the equation rather than asking for an unspecified "checkpoint problem."
 The course endpoint returns static demonstration data, not curriculum evidence.
 
-## View and manage the agent in Agent 365
+## 4. Observe and govern in Agent 365
 
 With Agent 365 enabled in the same tenant, the Foundry prompt agent automatically
 appears under **Agents > All agents > Registry** in the
 [Microsoft 365 admin center](https://admin.microsoft.com/). No separate agent
 registration script is needed.
 
-- **Enable Agent 365:** Follow the
-  [licensing, administrator activation, and terms acceptance steps](https://learn.microsoft.com/azure/foundry/agents/concepts/agent-365-integration#enablement-and-data-collection).
-- **Explore the agent:** Review its identity, ownership, tools, and available
-  activity data. See [Foundry integration and supported capabilities](https://learn.microsoft.com/azure/foundry/agents/concepts/agent-365-integration).
-- **Control availability:** Administrators can block or unblock the agent.
-  Changes can take up to 10 minutes to affect runtime availability.
-  See [Manage Foundry agent availability](https://learn.microsoft.com/azure/foundry/control-plane/govern-agent-infrastructure-entra-admin).
+### Observe the baseline
+
+1. In a fresh Foundry Playground conversation, run the **Both tools** prompt above.
+   Note the agent version and invocation time. Inspect the run to confirm both
+   MCP calls and distinguish static metadata from curriculum evidence.
+2. In **Agents > All agents > Registry**, open `algebra2-tutor`. Review its identity,
+   ownership, and the activity and analytics available in your tenant. Allow for
+   ingestion delay; registry visibility alone does not prove activity collection.
+3. In **Agents > Tools**, open **Algebra 2 course information** to inspect the
+   gateway MCP server and its `getCourseInfo` tool.
+4. For individual-call details or failures, use Foundry tracing and the connected
+   Application Insights resource. Use the invocation time and available run or
+   correlation IDs to investigate; do not assume one shared identifier or every
+   trace field is exposed across all surfaces.
+
+Then run the tool-block and agent-block demos below, comparing each new invocation
+with this baseline. Check the actual tool result and runtime outcome as well as
+the admin setting: a tool denial is different from an unavailable agent.
+
+If activity is missing, verify tenant licensing and accepted terms, generate a
+new invocation, and check that Foundry's resource-level Agent 365 data collection
+has not been disabled. See [data-collection settings](https://learn.microsoft.com/azure/foundry/agents/how-to/configure-agent-365-data-collection)
+and [supported integration capabilities](https://learn.microsoft.com/azure/foundry/agents/concepts/agent-365-integration).
 
 Registry visibility does not publish the tutor as a Teams or Microsoft 365 Copilot app.
 
@@ -220,12 +278,18 @@ those agents in Foundry instead.
 See [Agent 365 block/unblock steps](https://learn.microsoft.com/microsoft-agent-365/admin/agent-actions#block-or-unblock-agents)
 and [Foundry runtime enforcement](https://learn.microsoft.com/azure/foundry/control-plane/govern-agent-infrastructure-entra-admin).
 
-## Minimal hosted agent
+## Optional: minimal hosted agent
 
 The `hosted-agent` directory contains `algebra2-helper`, a small Python hosted
 agent using the same Foundry project and model. Unlike `algebra2-tutor`, it
 has no curriculum retrieval or tools. See `hosted-agent\README.md` for local
 run and deployment instructions.
+
+Its registry entry alone is not proof of Agent 365 telemetry export. Hosted agents
+have additional SDK, hosting-library, and permissions requirements; this
+walkthrough's observability baseline is the `algebra2-tutor` prompt agent.
+
+## Clean up
 
 When finished, `azd down --purge` deletes the deployed Azure resources. Entra
 registrations are tenant-scoped: record `AZURE_STATIC_DATA_API_CLIENT_ID` first,
