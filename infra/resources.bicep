@@ -1,11 +1,14 @@
 param location string
+param functionLocation string
 param principalId string
 param principalType string
 param modelName string
 param modelVersion string
 param modelCapacity int
+param applicationInsightsConnectionName string = ''
 
 var suffix = uniqueString(resourceGroup().id)
+var gatewayName = 'aigw-${suffix}'
 var searchReaderRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '1407120a-92aa-4202-b7e9-c0e197c71c8f')
 var searchContributorRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7ca78c08-252a-4471-8644-bb5ff32d4ba0')
 var searchDataContributorRole = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '8ebe5a00-799e-43f5-93ac-243d3dce84a7')
@@ -125,7 +128,7 @@ resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connect
 
 resource applicationInsightsConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = {
   parent: project
-  name: applicationInsights.name
+  name: empty(applicationInsightsConnectionName) ? applicationInsights.name : applicationInsightsConnectionName
   properties: {
     category: 'AppInsights'
     authType: 'ApiKey'
@@ -211,9 +214,71 @@ resource projectModelUser 'Microsoft.Authorization/roleAssignments@2022-04-01' =
   }
 }
 
+module aiGateway './ai-gateway.bicep' = {
+  name: 'ai-gateway'
+  params: {
+    location: location
+    gatewayName: gatewayName
+    functionLocation: functionLocation
+    applicationInsightsConnectionString: applicationInsights.properties.ConnectionString
+    foundryAccountName: foundry.name
+    modelDeploymentName: model.name
+    modelVersion: modelVersion
+    projectPrincipalId: project.identity.principalId
+    principalId: principalId
+    principalType: principalType
+  }
+}
+
+resource gatewayModelConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = {
+  parent: project
+  name: '${gatewayName}-model-gateway'
+  properties: {
+    category: 'ApiManagement'
+    target: '${aiGateway.outputs.endpoint}default/models/openai/v1'
+    #disable-next-line BCP036
+    authType: 'ProjectManagedIdentity'
+    audience: 'https://azure-api.net/aigateway'
+    isSharedToAll: false
+    metadata: {
+      apimResourceKind: 'AiGateway'
+      apimResource: string({
+        id: aiGateway.outputs.resourceId
+        name: gatewayName
+        gatewayUrl: aiGateway.outputs.endpoint
+        location: location
+        subscriptionId: subscription().subscriptionId
+        resourceGroup: resourceGroup().name
+      })
+      deploymentInPath: 'false'
+      inferenceAPIVersion: ''
+      upstreamSurface: 'responses'
+      models: string([
+        {
+          name: aiGateway.outputs.modelAlias
+          properties: {
+            model: {
+              name: modelName
+              version: modelVersion
+              format: 'OpenAI'
+            }
+          }
+        }
+      ])
+    }
+  }
+}
+
 output searchEndpoint string = 'https://${search.name}.search.windows.net'
 output projectEndpoint string = 'https://${foundry.name}.services.ai.azure.com/api/projects/${project.name}'
 output modelDeploymentName string = model.name
+output agentModel string = '${gatewayModelConnection.name}/${aiGateway.outputs.modelAlias}'
 output projectResourceId string = project.id
 output applicationInsightsResourceId string = applicationInsights.id
 output applicationInsightsConnectionString string = applicationInsights.properties.ConnectionString
+output aiGatewayResourceId string = aiGateway.outputs.resourceId
+output aiGatewayEndpoint string = aiGateway.outputs.endpoint
+output aiGatewayModel string = aiGateway.outputs.modelAlias
+output aiGatewayMcpEndpoint string = aiGateway.outputs.mcpEndpoint
+output staticDataFunctionEndpoint string = aiGateway.outputs.staticDataFunctionEndpoint
+output staticDataApiClientId string = aiGateway.outputs.staticDataApiClientId

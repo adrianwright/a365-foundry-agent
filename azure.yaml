@@ -4,3 +4,9 @@ metadata:
 infra:
   provider: bicep
   path: infra
+services:
+  course-info:
+    project: functions
+    language: js
+    host: function
+    remoteBuild: true

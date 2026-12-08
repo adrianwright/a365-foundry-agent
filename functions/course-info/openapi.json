@@ -1,0 +1,75 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Algebra 2 course information",
+    "version": "1.1.0"
+  },
+  "paths": {
+    "/course-info": {
+      "get": {
+        "operationId": "getCourseInfo",
+        "summary": "Get static sample information about the Algebra 2 course",
+        "responses": {
+          "200": {
+            "description": "Static demonstration data, not a curriculum retrieval result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "course",
+                    "source",
+                    "courseCode",
+                    "level",
+                    "topics",
+                    "prerequisites",
+                    "learningObjectives"
+                  ],
+                  "properties": {
+                    "course": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "courseCode": {
+                      "type": "string"
+                    },
+                    "level": {
+                      "type": "string"
+                    },
+                    "topics": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "prerequisites": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "learningObjectives": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Microsoft Entra access token is required"
+          },
+          "403": {
+            "description": "The caller is not the permitted gateway managed identity"
+          }
+        }
+      }
+    }
+  }
+}

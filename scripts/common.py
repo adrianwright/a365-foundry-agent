@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SEARCH_API_VERSION = "2025-11-01-preview"
 AGENT_API_VERSION = "v1"
 CONNECTION_NAME = "algebra2-knowledge"
+COURSE_INFO_CONNECTION_NAME = "algebra2-course-info"
 
 
 def configuration(dry_run=False):
@@ -37,6 +38,10 @@ def configuration(dry_run=False):
             "/accounts/example/projects/algebra2"
         ),
         "AZURE_AI_MODEL_DEPLOYMENT_NAME": "gpt-5.6-luna",
+        "AZURE_AI_AGENT_MODEL": "example-model-gateway/algebra2-tutor",
+        "AZURE_AI_GATEWAY_MCP_ENDPOINT": (
+            "https://example.ai.gateway.azure.com/default/toolservers/course-info/mcp"
+        ),
         "AZURE_SEARCH_INDEX_NAME": "algebra2-lessons",
         "AZURE_KNOWLEDGE_SOURCE_NAME": "algebra2-curriculum",
         "AZURE_KNOWLEDGE_BASE_NAME": "algebra2",
@@ -51,6 +56,7 @@ def configuration(dry_run=False):
     for key, suffix in (
         ("AZURE_SEARCH_ENDPOINT", ".search.windows.net"),
         ("AZURE_AI_PROJECT_ENDPOINT", ".services.ai.azure.com"),
+        ("AZURE_AI_GATEWAY_MCP_ENDPOINT", ".ai.gateway.azure.com"),
     ):
         endpoint = urlsplit(config[key])
         if (endpoint.scheme != "https" or not endpoint.hostname

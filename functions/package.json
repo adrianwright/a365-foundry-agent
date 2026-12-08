@@ -1,0 +1,12 @@
+{
+  "name": "course-info-api",
+  "version": "1.0.0",
+  "private": true,
+  "main": "course-info/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@azure/functions": "^4.0.0"
+  }
+}

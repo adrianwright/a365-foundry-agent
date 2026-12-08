@@ -105,16 +105,54 @@ class CurriculumTests(unittest.TestCase):
             load(self.config, client, ROOT / "curriculum")
         self.assertEqual(len(client.calls), 2)
 
-    def test_agent_has_keyless_connection_and_restricted_mcp_tool(self):
+    def test_agent_has_keyless_connections_and_restricted_mcp_tools(self):
         client = RecordingClient()
         create(self.config, client)
-        connection = client.calls[0][3]["properties"]
-        tool = client.calls[1][3]["definition"]["tools"][0]
-        self.assertEqual(connection["authType"], "ProjectManagedIdentity")
-        self.assertEqual(connection["target"], tool["server_url"])
-        self.assertEqual(tool["allowed_tools"], ["knowledge_base_retrieve"])
-        self.assertTrue(client.calls[1][1].endswith("/versions?api-version=v1"))
+        self.assertEqual([call[0] for call in client.calls], ["PUT", "PUT", "POST"])
+        definition = client.calls[-1][3]["definition"]
+        curriculum_tool, course_info_tool = definition["tools"]
+        self.assertEqual(definition["model"], self.config["AZURE_AI_AGENT_MODEL"])
+        self.assertNotEqual(definition["model"], self.config["AZURE_AI_MODEL_DEPLOYMENT_NAME"])
+        for call, tool, audience in (
+            (client.calls[0], curriculum_tool, "https://search.azure.com/"),
+            (client.calls[1], course_info_tool, "https://ai.gateway.azure.com"),
+        ):
+            connection = call[3]["properties"]
+            self.assertEqual(connection["authType"], "ProjectManagedIdentity")
+            self.assertEqual(connection["category"], "RemoteTool")
+            self.assertEqual(connection["target"], tool["server_url"])
+            self.assertEqual(connection["audience"], audience)
+            self.assertIn(f"/connections/{tool['project_connection_id']}?", call[1])
+            self.assertEqual(tool["require_approval"], "never")
+        self.assertEqual(curriculum_tool["server_label"], "curriculum")
+        self.assertEqual(curriculum_tool["allowed_tools"], ["knowledge_base_retrieve"])
+        self.assertEqual(course_info_tool["server_label"], "course_info")
+        self.assertEqual(course_info_tool["allowed_tools"], ["getCourseInfo"])
+        self.assertEqual(course_info_tool["server_url"], self.config["AZURE_AI_GATEWAY_MCP_ENDPOINT"])
+        self.assertTrue(client.calls[-1][1].endswith("/versions?api-version=v1"))
         self.assertNotIn("apiKey", json.dumps(client.calls))
+
+    def test_untrusted_gateway_mcp_endpoints_rejected(self):
+        for endpoint in (
+            "http://example.ai.gateway.azure.com/default/toolservers/course-info/mcp",
+            "https://example.ai.gateway.azure.com.attacker.invalid/mcp",
+            "https://user:password@example.ai.gateway.azure.com/mcp",
+            "https://example.ai.gateway.azure.com/mcp?redirect=bad",
+            "https://example.ai.gateway.azure.com/mcp#fragment",
+            "https://example.ai.gateway.azure.com:8443/mcp",
+        ):
+            with self.subTest(endpoint=endpoint), patch.dict(
+                os.environ, {"AZURE_AI_GATEWAY_MCP_ENDPOINT": endpoint},
+            ):
+                with self.assertRaisesRegex(ValueError, "AZURE_AI_GATEWAY_MCP_ENDPOINT"):
+                    configuration(dry_run=True)
+
+    def test_missing_gateway_model_reference_does_not_fall_back_to_direct_model(self):
+        values = {key: value for key, value in self.config.items() if key != "AZURE_AI_AGENT_MODEL"}
+        with patch("common.subprocess.run") as azd:
+            azd.return_value.stdout = json.dumps(values)
+            with self.assertRaisesRegex(ValueError, "AZURE_AI_AGENT_MODEL"):
+                configuration()
 
     def test_all_dry_run_commands_work_without_credentials_or_network(self):
         for script in ("load_data.py", "create_agent.py", "smoke_test.py"):

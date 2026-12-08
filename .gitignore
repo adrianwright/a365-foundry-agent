@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 infra/main.json
 .agent-state.json
+functions/node_modules/
